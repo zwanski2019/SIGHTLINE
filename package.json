@@ -1,0 +1,38 @@
+{
+  "name": "sightline",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:migrate": "node -r esbuild-register db/migrate.ts",
+    "db:seed": "node -r esbuild-register db/seed.ts"
+  },
+  "dependencies": {
+    "next": "^15.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@next-auth/pg-adapter": "^1.0.0",
+    "next-auth": "^5.0.0",
+    "bcryptjs": "^2.4.3",
+    "pg": "^8.12.0",
+    "p-limit": "^5.1.0",
+    "recharts": "^2.12.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^3.4.0",
+    "postcss": "^8.4.0",
+    "autoprefixer": "^10.4.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.0.0",
+    "esbuild-register": "^3.5.0",
+    "@types/pg": "^8.12.0",
+    "@types/bcryptjs": "^2.4.2"
+  }
+}

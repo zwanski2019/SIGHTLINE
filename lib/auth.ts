@@ -1,9 +1,9 @@
-import NextAuth from 'next-auth';
+import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { query } from './db/client';
 import bcrypt from 'bcryptjs';
 
-export const handler = NextAuth({
+export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       name: 'Credentials',
@@ -16,36 +16,42 @@ export const handler = NextAuth({
           return null;
         }
 
-        const users = await query<any>(
-          `SELECT users.id, users.email, users.password_hash, users.org_id, users.role, orgs.name as org_name
-           FROM users JOIN orgs ON users.org_id = orgs.id
-           WHERE users.email = $1`,
-          [credentials.email]
-        );
+        try {
+          const users = await query<any>(
+            `SELECT users.id, users.email, users.password_hash, users.org_id, users.role, orgs.name as org_name
+             FROM users JOIN orgs ON users.org_id = orgs.id
+             WHERE users.email = $1`,
+            [credentials.email]
+          );
 
-        if (users.length === 0) {
+          if (users.length === 0) {
+            return null;
+          }
+
+          const u = users[0];
+          const pwMatch = await bcrypt.compare(credentials.password, u.password_hash);
+
+          if (!pwMatch) {
+            return null;
+          }
+
+          return {
+            id: u.id,
+            email: u.email,
+            org_id: u.org_id,
+            org_name: u.org_name,
+            role: u.role,
+          } as any;
+        } catch (err) {
+          console.error('[auth] Authorization error:', err);
           return null;
         }
-
-        const u = users[0];
-        const pwMatch = await bcrypt.compare(credentials.password, u.password_hash);
-
-        if (!pwMatch) {
-          return null;
-        }
-
-        return {
-          id: u.id,
-          email: u.email,
-          org_id: u.org_id,
-          org_name: u.org_name,
-          role: u.role,
-        } as any;
       },
     }),
   ],
   pages: {
     signIn: '/login',
+    error: '/login',
   },
   secret: process.env.NEXTAUTH_SECRET,
   session: {
@@ -72,4 +78,7 @@ export const handler = NextAuth({
       return session;
     },
   },
-});
+};
+
+import NextAuth from 'next-auth';
+export const handler = NextAuth(authOptions);

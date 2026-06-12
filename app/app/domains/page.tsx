@@ -51,7 +51,7 @@ export default function DomainsPage() {
       const res = await fetch('/api/domains', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ root_domain: newDomain }),
+        body: JSON.stringify({ rootDomain: newDomain }),
       });
 
       if (!res.ok) {

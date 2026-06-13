@@ -32,15 +32,31 @@ export default function FindingsPage() {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'open' | 'acknowledged' | 'resolved'>('all');
+  const [severityFilter, setSeverityFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
     const fetchFindings = async () => {
       try {
-        const url =
-          filter === 'all' ? '/api/findings' : `/api/findings?status=${filter}`;
+        let url = '/api/findings?';
+        if (filter !== 'all') url += `status=${filter}&`;
+        if (severityFilter !== 'all') url += `severity=${severityFilter}&`;
+
         const res = await fetch(url);
         const data = await res.json();
-        setFindings(data.findings || []);
+
+        let filtered = data.findings || [];
+
+        if (searchQuery) {
+          filtered = filtered.filter(
+            (f: Finding) =>
+              f.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              f.hostname.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              f.root_domain.toLowerCase().includes(searchQuery.toLowerCase())
+          );
+        }
+
+        setFindings(filtered);
       } catch (err) {
         console.error('Failed to fetch findings:', err);
       } finally {
@@ -49,7 +65,7 @@ export default function FindingsPage() {
     };
 
     fetchFindings();
-  }, [filter]);
+  }, [filter, severityFilter, searchQuery]);
 
   const updateStatus = async (findingId: string, newStatus: string) => {
     try {
@@ -88,20 +104,50 @@ export default function FindingsPage() {
         </div>
       </div>
 
-      <div className="mb-4 flex gap-2">
-        {(['all', 'open', 'acknowledged', 'resolved'] as const).map((status) => (
-          <button
-            key={status}
-            onClick={() => setFilter(status)}
-            className={`px-3 py-1 rounded text-sm ${
-              filter === status
-                ? 'bg-amber-500 text-black'
-                : 'border border-amber-500 text-amber-300 hover:bg-amber-500/10'
-            }`}
-          >
-            {status.charAt(0).toUpperCase() + status.slice(1)}
-          </button>
-        ))}
+      <div className="mb-4 space-y-3">
+        <div>
+          <input
+            type="text"
+            placeholder="Search by title, hostname, or domain..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full px-3 py-2 rounded bg-black border border-amber-500 text-amber-500 placeholder-amber-500/50 text-sm"
+          />
+        </div>
+
+        <div className="flex gap-2 flex-wrap">
+          <div className="text-xs text-amber-300">Status:</div>
+          {(['all', 'open', 'acknowledged', 'resolved'] as const).map((status) => (
+            <button
+              key={status}
+              onClick={() => setFilter(status)}
+              className={`px-3 py-1 rounded text-sm ${
+                filter === status
+                  ? 'bg-amber-500 text-black'
+                  : 'border border-amber-500 text-amber-300 hover:bg-amber-500/10'
+              }`}
+            >
+              {status.charAt(0).toUpperCase() + status.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex gap-2 flex-wrap">
+          <div className="text-xs text-amber-300">Severity:</div>
+          {(['all', 'critical', 'high', 'medium', 'low'] as const).map((severity) => (
+            <button
+              key={severity}
+              onClick={() => setSeverityFilter(severity)}
+              className={`px-3 py-1 rounded text-sm ${
+                severityFilter === severity
+                  ? 'bg-amber-500 text-black'
+                  : 'border border-amber-500 text-amber-300 hover:bg-amber-500/10'
+              }`}
+            >
+              {severity.charAt(0).toUpperCase() + severity.slice(1)}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-3">

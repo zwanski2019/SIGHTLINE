@@ -1,14 +1,39 @@
+# Dependencies
 node_modules/
+package-lock.json
+yarn.lock
+
+# Production
 .next/
-dist/
+out/
 build/
-*.log
+
+# Environment
 .env.local
 .env.*.local
-.DS_Store
+
+# IDE
 .vscode/
+.idea/
 *.swp
 *.swo
-*~
-.idea/
-db/migrations/*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Docker
+docker-compose.override.yml
+
+# Misc
+tmp/
+temp/

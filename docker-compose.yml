@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: sightline-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sightline
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: sightline-app
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/sightline
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-test-secret-key-12345-do-not-use-in-prod}
+      NEXTAUTH_URL: http://localhost:3000
+      CRON_SECRET: ${CRON_SECRET:-test-cron-secret-12345}
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:

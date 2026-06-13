@@ -1,105 +1,92 @@
-# SIGHTLINE — Continuous External Attack-Surface Monitoring
+# SIGHTLINE — Attack Surface Monitoring
 
-Passive-only ASM for SMBs. Add a domain, verify ownership via DNS TXT, and SIGHTLINE continuously monitors for certificate expiry, new assets, missing security headers, and other findings. Built for the H0: Hack the Zero Stack hackathon.
+Continuous external attack-surface monitoring for security teams. Discover your internet-facing assets, track changes, and get alerted to security issues.
 
-## Stack
+## Features
 
-- **Frontend:** Next.js (App Router, TypeScript) on Vercel
-- **Backend:** Next.js Route Handlers + Vercel Cron
-- **Database:** Amazon Aurora PostgreSQL (Serverless v2) via Vercel Marketplace
-- **Auth:** Auth.js (NextAuth) with PostgreSQL session storage
-- **Recon:** TypeScript modules (CT logs, DoH, HTTP fingerprinting)
+### Reconnaissance Engine (P4)
+- **Discover** — Asset enumeration via Certificate Transparency + DoH TXT records
+- **Snapshot** — HTTP/TLS snapshots of discovered assets
+- **Diff** — Change detection between snapshots
+- **Score** — Severity calculation for findings
+- **Alert** — Webhook notifications (Discord, Slack)
+
+### Dashboard & UI (P5)
+- **Assets** — Browse discovered assets with finding counts
+- **Findings** — View security findings with status tracking
+- **Domains** — Add domains and manage verification
+- **Settings** — Webhooks, scheduling, exports
+
+### Orchestration (P5+)
+- **Cron Scans** — Automated daily/hourly/weekly/monthly scans
+- **Webhooks** — Discord/Slack alerts for new findings
+- **Export** — CSV/JSON export of findings
+- **API** — Full REST API for programmatic access
 
 ## Quick Start
 
-### Prerequisites
-- Node.js 18+
-- PostgreSQL client (`psql`)
-- An Aurora PostgreSQL database (Vercel Marketplace recommended)
+### Local Development (Docker)
 
-### Setup
+\`\`\`bash
+docker-compose up
+# Open http://localhost:3000
+# Login: demo@sightline.app / demo123
+\`\`\`
 
-```bash
+### Manual Setup
+
+\`\`\`bash
 npm install
-cp .env.example .env.local
-# Edit .env.local with your database URL, auth secrets, etc.
-
+docker run -d --name sightline-postgres -e POSTGRES_PASSWORD=postgres -p 5434:5432 postgres:15-alpine
 npm run db:migrate
 npm run db:seed
 npm run dev
-```
+\`\`\`
 
-Visit `http://localhost:3000` to begin.
+## API Endpoints
+
+- \`GET /api/assets\` — List assets
+- \`GET /api/findings\` — List findings (queryable by status/severity)
+- \`PATCH /api/findings\` — Update finding status
+- \`GET /api/domains\` — List domains
+- \`POST /api/domains\` — Add domain
+- \`GET /api/webhooks\` — List webhooks
+- \`POST /api/webhooks\` — Add webhook (Discord/Slack)
+- \`GET /api/findings/export?format=csv\` — Export findings
+- \`GET /api/cron/scan-all?secret=CRON_SECRET\` — Trigger scan
+
+## Configuration
+
+Environment variables:
+\`\`\`
+DATABASE_URL=postgresql://postgres:postgres@localhost:5434/sightline
+NEXTAUTH_SECRET=test-secret-key
+CRON_SECRET=test-cron-secret
+\`\`\`
+
+## Testing
+
+\`\`\`bash
+./test-cron.sh
+cat LOCAL_TESTING.md  # 50+ curl examples
+\`\`\`
 
 ## Architecture
 
-```
-User → Vercel (Next.js + RSC) → Aurora PostgreSQL
-         ↓
-      Recon Engine (CT + DoH + HTTP + TLS)
-         ↓
-      Change Detection + Findings
-         ↓
-      Alerts (Email + Webhook)
-```
+- **Frontend**: Next.js 14 + React 18 + Tailwind
+- **Auth**: NextAuth.js (Credentials provider)
+- **Database**: PostgreSQL
+- **Recon**: Discover + Snapshot + Diff + Score + Alert
+- **API**: REST endpoints with session auth
 
-### Auth Flow
-- Credentials-based registration creates an org + first admin.
-- Auth.js manages sessions in the database.
-- Every query is org-scoped; cross-tenant access is blocked at the middleware layer.
+## Roadmap
 
-### Recon Flow (per verified domain)
-1. **Discovery** (`discover.ts`): Query Certificate Transparency logs, resolve hostnames via DoH, upsert assets.
-2. **Snapshot** (`snapshot.ts`): HTTP fetch + TLS cert inspection per active asset.
-3. **Diff** (`diff.ts`): Compare to previous snapshot, emit change events.
-4. **Score** (`score.ts`): Assign severity to findings (expiry, new asset, missing headers, exposed service).
-5. **Alert** (`alert.ts`): Enqueue and send alerts (email + webhook).
-
-## Data Model
-
-Key tables (see `db/schema.sql` for full DDL):
-
-- `orgs` — organizations
-- `users` — users (org-scoped, email unique)
-- `domains` — verified root domains
-- `assets` — discovered hostnames (subdomains, apex, services)
-- `snapshots` — HTTP/TLS snapshots per asset per scan
-- `findings` — security issues (cert expiring, new asset, missing headers, etc.)
-- `change_events` — diff events (asset added, status changed, tech changed, cert changed)
-- `alerts` — email/webhook delivery log
-- `scan_runs` — scan execution log
-
-UUIDs for all PKs; org_id on every table (org-scoped access control).
-
-## Recon Constraints
-
-- **Verified-ownership only.** A domain must pass DNS TXT verification before any recon runs.
-- **Passive only.** Allowed: CT logs, DoH, HTTP(S) fingerprinting of own verified assets. No active scanning, exploitation, or traffic to unverified targets.
-- **Serverless-safe.** Every recon unit is bounded (timeouts, pagination, concurrency limits).
-
-## Vercel Cron
-
-Configure a daily re-scan:
-
-```bash
-# Protect with CRON_SECRET environment variable
-GET /api/cron/scan-all?secret=<CRON_SECRET>
-```
-
-## Deployment
-
-1. Push to GitHub.
-2. Create Vercel project, link repo.
-3. Provision Aurora PostgreSQL via Vercel Marketplace (OIDC/IAM auth automatic).
-4. Run migrations and seed.
-5. Set env vars: `NEXTAUTH_SECRET`, `CRON_SECRET`, optional `RESEND_API_KEY`.
-6. Configure Vercel Cron endpoint.
-7. Deploy.
-
-## Env Vars
-
-See `.env.example`.
+- Tier 3: Advanced search, timeline visualization, API docs, Docker
+- Multi-user teams
+- Slack native app
+- Real-time WebSocket updates
+- ML anomaly detection
 
 ## License
 
-MIT. Built by zwanski for H0 Hackathon 2026.
+MIT
